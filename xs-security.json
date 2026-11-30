@@ -1,0 +1,48 @@
+{
+  "xsappname": "cap-learning-hub",
+  "tenant-mode": "dedicated",
+  "description": "Security configuration for CAP Learning Hub (Session 9)",
+  "scopes": [
+    {
+      "name": "$XSAPPNAME.Admin",
+      "description": "Administrator scope with full CRUD access including Book deletion"
+    },
+    {
+      "name": "$XSAPPNAME.Member",
+      "description": "Member scope with read and standard borrowing permissions"
+    }
+  ],
+  "attributes": [],
+  "role-templates": [
+    {
+      "name": "BookShopAdminRoleTemplate",
+      "description": "Full access to manage books, authors, members, and delete records",
+      "scope-references": [
+        "$XSAPPNAME.Admin"
+      ]
+    },
+    {
+      "name": "BookShopMemberRoleTemplate",
+      "description": "Access to browse catalog, view details, and borrow books",
+      "scope-references": [
+        "$XSAPPNAME.Member"
+      ]
+    }
+  ],
+  "role-collections": [
+    {
+      "name": "BookShop_Admin_Collection",
+      "description": "Role collection assigned to Administrators",
+      "role-template-references": [
+        "$XSAPPNAME.BookShopAdminRoleTemplate"
+      ]
+    },
+    {
+      "name": "BookShop_Member_Collection",
+      "description": "Role collection assigned to standard library members",
+      "role-template-references": [
+        "$XSAPPNAME.BookShopMemberRoleTemplate"
+      ]
+    }
+  ]
+}

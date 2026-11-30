@@ -1,0 +1,142 @@
+### ==========================================================================
+### CAP LEARNING HUB - COMPLETE TEST SUITE (REST CLIENT / HTTP)
+### ==========================================================================
+
+### Variables
+@baseUrl = http://localhost:4004
+@adminAuth = Basic YWxpY2U6
+@memberAuth = Basic Ym9iOg==
+@carolAuth = Basic Y2Fyb2w6
+
+### --------------------------------------------------------------------------
+### SESSION 4: SERVICES & ODATA METADATA
+### --------------------------------------------------------------------------
+
+### 4.1 Get Service Root (Metadata Document)
+GET {{baseUrl}}/browse/$metadata
+
+### 4.2 Alternative URL (Handled via server.js rewrite)
+GET {{baseUrl}}/odata/v4/browse/$metadata
+
+### 4.3 Query All Books from CatalogService
+GET {{baseUrl}}/browse/Books
+
+### 4.4 Query Books with OData $select and $filter
+GET {{baseUrl}}/browse/Books?$select=title,isbn,stock,price&$filter=stock gt 0
+
+### --------------------------------------------------------------------------
+### SESSION 5: CRUD OPERATIONS & BORROW BOOK ACTION
+### --------------------------------------------------------------------------
+
+### 5.1 Borrow Book (Success Case: Harry Potter with stock 12)
+POST {{baseUrl}}/browse/borrowBook
+Content-Type: application/json
+Authorization: {{memberAuth}}
+
+{
+  "bookId": "11111111-1111-1111-1111-111111111111",
+  "memberId": "m1111111-1111-1111-1111-111111111111"
+}
+
+### 5.2 Borrow Book (Failure Case: Animal Farm has stock 0 -> Returns 409 Conflict)
+POST {{baseUrl}}/browse/borrowBook
+Content-Type: application/json
+Authorization: {{memberAuth}}
+
+{
+  "bookId": "33333333-3333-3333-3333-333333333333",
+  "memberId": "m1111111-1111-1111-1111-111111111111"
+}
+
+### 5.3 Function: Get Book Inventory Statistics
+GET {{baseUrl}}/browse/getBookStats()
+
+### --------------------------------------------------------------------------
+### SESSION 6: CUSTOM BUSINESS LOGIC & VALIDATIONS
+### --------------------------------------------------------------------------
+
+### 6.1 Assignment: Prevent Duplicate ISBN (Returns 409 Conflict because 9780747532743 exists)
+POST {{baseUrl}}/admin/Books
+Content-Type: application/json
+Authorization: {{adminAuth}}
+
+{
+  "ID": "55555555-5555-5555-5555-555555555555",
+  "title": "Duplicate ISBN Test Book",
+  "descr": "This should fail because ISBN already exists in the system.",
+  "isbn": "9780747532743",
+  "stock": 10,
+  "price": 15.00
+}
+
+### 6.2 Validation: Negative Stock (Returns 400 Validation Error)
+POST {{baseUrl}}/admin/Books
+Content-Type: application/json
+Authorization: {{adminAuth}}
+
+{
+  "ID": "66666666-6666-6666-6666-666666666666",
+  "title": "Negative Stock Book",
+  "isbn": "9780000000001",
+  "stock": -5,
+  "price": 10.00
+}
+
+### --------------------------------------------------------------------------
+### SESSION 7: RELATIONSHIPS & DEEP OPERATIONS
+### --------------------------------------------------------------------------
+
+### 7.1 Expand Queries: Books with Author and Reviews
+GET {{baseUrl}}/browse/Books?$expand=author,reviews
+
+### 7.2 Nested Expand: Authors with their Books and Reviews
+GET {{baseUrl}}/browse/Authors?$expand=books($expand=reviews)
+
+### 7.3 Deep Insert: Create an Author with Books and Reviews in 1 single payload
+POST {{baseUrl}}/admin/Authors
+Content-Type: application/json
+Authorization: {{adminAuth}}
+
+{
+  "ID": "d4e5f6a7-b8c9-0d1e-2f3a-4b5c6d7e8f9a",
+  "name": "Isaac Asimov",
+  "placeOfBirth": "Petrovichi, Russia",
+  "bio": "Prolific American writer and professor of biochemistry.",
+  "books": [
+    {
+      "ID": "77777777-7777-7777-7777-777777777777",
+      "title": "Foundation",
+      "descr": "The Galactic Empire is falling, and Hari Seldon creates the Foundation.",
+      "isbn": "9780553293357",
+      "stock": 20,
+      "price": 18.50,
+      "reviews": [
+        {
+          "ID": "r4444444-4444-4444-4444-444444444444",
+          "rating": 5,
+          "title": "Sci-Fi Masterpiece",
+          "comment": "Unmatched in scope and intellect."
+        }
+      ]
+    }
+  ]
+}
+
+### --------------------------------------------------------------------------
+### SESSION 8: EXTERNAL SERVICES
+### --------------------------------------------------------------------------
+
+### 8.1 Read External Book Rating API via cds.connect.to()
+GET {{baseUrl}}/browse/getExternalRating(isbn='9780747532743')
+
+### --------------------------------------------------------------------------
+### SESSION 9: AUTHENTICATION & AUTHORIZATION
+### --------------------------------------------------------------------------
+
+### 9.1 Member (Bob) attempts to DELETE a Book -> Must be REJECTED with 403 Forbidden
+DELETE {{baseUrl}}/admin/Books(44444444-4444-4444-4444-444444444444)
+Authorization: {{memberAuth}}
+
+### 9.2 Admin (Alice) deletes the Book -> Must SUCCEED with 204 No Content
+DELETE {{baseUrl}}/admin/Books(44444444-4444-4444-4444-444444444444)
+Authorization: {{adminAuth}}

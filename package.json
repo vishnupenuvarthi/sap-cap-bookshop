@@ -1,0 +1,57 @@
+{
+  "name": "cap-learning-hub",
+  "version": "1.0.0",
+  "description": "Comprehensive SAP CAP Guided Learning Project for Node.js Developers (Sessions 1-9)",
+  "repository": "<none>",
+  "license": "UNLICENSED",
+  "private": true,
+  "dependencies": {
+    "@sap/cds": "^9",
+    "express": "^4"
+  },
+  "devDependencies": {
+    "@cap-js/sqlite": "^1"
+  },
+  "scripts": {
+    "postinstall": "node -e \"const f='node_modules/@sap/cds/libx/_runtime/common/utils/resolveView.js'; const fs=require('fs'); if(fs.existsSync(f)){ let c=fs.readFileSync(f,'utf8'); if(!c.includes('getDBTable')){ fs.writeFileSync(f, c.replace('module.exports = {', 'const getDBTable = (target) => { if (!target) return {}; while (target && target.query && target.query._target) { target = target.query._target; } return target; };\\n\\nmodule.exports = {\\n  getDBTable,')); } }\"",
+    "start": "cds-serve",
+    "watch": "cds watch",
+    "watch:hybrid": "cds watch --profile hybrid",
+    "deploy:sqlite": "cds deploy --to sqlite:db.sqlite",
+    "test:smoke": "node test/smoke-test.js",
+    "build": "cds build --production",
+    "build:mta": "mbt build",
+    "deploy:cf": "cf deploy mta_archives/cap-learning-hub_1.0.0.mtar"
+  },
+  "cds": {
+    "requires": {
+      "auth": {
+        "kind": "mocked",
+        "users": {
+          "alice": {
+            "roles": [
+              "Admin"
+            ],
+            "features": [
+              "*"
+            ]
+          },
+          "bob": {
+            "roles": [
+              "Member"
+            ]
+          },
+          "carol": {
+            "roles": []
+          }
+        }
+      },
+      "ExternalBookService": {
+        "kind": "rest",
+        "credentials": {
+          "url": "https://openlibrary.org"
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,75 @@
+_schema-version: '3.1'
+ID: cap-learning-hub
+version: 1.0.0
+description: "SAP CAP Learning Hub Application with SAP HANA Cloud and XSUAA on SAP BTP"
+parameters:
+  enable-parallel-deployments: true
+build-parameters:
+  before-all:
+    - builder: custom
+      commands:
+        - npx cds build --production
+
+modules:
+  # ----------------------------------------------------------------------------
+  # Backend Node.js Service Module
+  # ----------------------------------------------------------------------------
+  - name: cap-learning-hub-srv
+    type: nodejs
+    path: gen/srv
+    parameters:
+      buildpack: nodejs_buildpack
+      memory: 512M
+      disk-quota: 1024M
+    requires:
+      - name: cap-learning-hub-db
+      - name: cap-learning-hub-auth
+      - name: cap-learning-hub-destination
+    provides:
+      - name: srv-api
+        properties:
+          srv-url: ${default-url}
+
+  # ----------------------------------------------------------------------------
+  # Database HDI Deployer Module (Deploys schema and data to SAP HANA Cloud)
+  # ----------------------------------------------------------------------------
+  - name: cap-learning-hub-db-deployer
+    type: hdb
+    path: gen/db
+    parameters:
+      buildpack: nodejs_buildpack
+      memory: 256M
+    requires:
+      - name: cap-learning-hub-db
+
+resources:
+  # ----------------------------------------------------------------------------
+  # SAP HANA Cloud HDI Container
+  # ----------------------------------------------------------------------------
+  - name: cap-learning-hub-db
+    type: com.sap.xs.hdi-container
+    parameters:
+      service: hana
+      service-plan: hdi-shared
+
+  # ----------------------------------------------------------------------------
+  # SAP BTP XSUAA Service (Authentication & Role Authorization)
+  # ----------------------------------------------------------------------------
+  - name: cap-learning-hub-auth
+    type: org.cloudfoundry.managed-service
+    parameters:
+      service: xsuaa
+      service-plan: application
+      path: ./xs-security.json
+      config:
+        xsappname: cap-learning-hub
+        tenant-mode: dedicated
+
+  # ----------------------------------------------------------------------------
+  # SAP BTP Destination Service (For external API consumption)
+  # ----------------------------------------------------------------------------
+  - name: cap-learning-hub-destination
+    type: org.cloudfoundry.managed-service
+    parameters:
+      service: destination
+      service-plan: lite
